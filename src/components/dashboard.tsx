@@ -107,17 +107,9 @@ export default function Dashboard() {
   if (metrics.length === 0) return <p>loading</p>;
 
   return (
-    <div className="w-screen ">
-      <ul>
-        {metrics.map((rep) => (
-          <li key={rep.id}>
-            <h2>{rep.name}</h2>
-            <p>{rep.sum}</p>
-          </li>
-        ))}
-      </ul>
-      <div className=" bg-gray-950 p-5 flex flex-col gap-5">
-        <div className="w-[400px] h-[600px] bg-gray-400 text-white rounded-2xl p-5">
+    <div className="p-6">
+      <div className=" bg-gray-800 p-5 rounded-3xl  flex flex-col gap-5">
+        <div className="w-1/2 h-[600px] bg-gray-400 text-white rounded-2xl p-5">
           <Chart
             options={{
               data: chartData,
@@ -132,9 +124,7 @@ export default function Dashboard() {
           />
         </div>
 
-        <div className="flex justify-between items-center">
-          <FormDashboard metrics={metrics} />
-        </div>
+        <FormDashboard metrics={metrics} />
       </div>
     </div>
   );
