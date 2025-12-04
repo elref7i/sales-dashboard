@@ -1,12 +1,7 @@
 import { useEffect, useState } from "react";
 import { Chart, type AxisOptions } from "react-charts";
 import supabase from "../supabase-client";
-
-interface salesType {
-  id: number;
-  name: string;
-  sum: number;
-}
+import FormDashboard from "./form";
 
 interface chartType {
   primary: string;
@@ -15,6 +10,27 @@ interface chartType {
 export default function Dashboard() {
   // Sates
   const [metrics, setMetrics] = useState<salesType[]>([]);
+
+  // Functions
+  async function fetchMetrics() {
+    try {
+      const { error, data: payload } = await supabase
+        .from("sales_deals")
+        .select(
+          `
+        id,
+      name,
+      value.sum()
+      `
+        );
+      if (error) {
+        throw error;
+      }
+      setMetrics(payload);
+    } catch (error) {
+      console.error("there is an error", error);
+    }
+  }
 
   // metrics to chart data {primary : "name", secondary : "sum"}
 
@@ -53,36 +69,45 @@ export default function Dashboard() {
     }
     return 5000;
   }
-  // Functions
-  async function fetchMetrics() {
-    try {
-      const { error, data: payload } = await supabase
-        .from("sales_deals")
-        .select(
-          `
-        id,
-      name,
-      value.sum()
-      `
-        );
-      if (error) {
-        throw error;
-      }
-      setMetrics(payload);
-    } catch (error) {
-      console.error("there is an error", error);
-    }
-  }
 
   // Effects
   useEffect(() => {
     fetchMetrics();
+
+    // Realtime Subscription
+    const channel = supabase
+      .channel("deal_channel")
+      .on(
+        "postgres_changes",
+        {
+          event: "*",
+          schema: "public",
+          table: "sales_deals",
+        },
+        () => {
+          fetchMetrics();
+          /*   const { new: newRecord, eventType } = payload;
+          const { name, value } = newRecord;
+          eventType === "INSERT"
+            ? "insert"
+            : eventType === "UPDATE"
+            ? "update"
+            : "delete"; */
+        }
+      )
+      .subscribe();
+
+    console.log(channel);
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
   }, []);
 
   if (metrics.length === 0) return <p>loading</p>;
 
   return (
-    <div>
+    <div className="w-screen ">
       <ul>
         {metrics.map((rep) => (
           <li key={rep.id}>
@@ -91,19 +116,25 @@ export default function Dashboard() {
           </li>
         ))}
       </ul>
-      <div className="chart-container">
-        <Chart
-          options={{
-            data: chartData,
-            primaryAxis,
-            secondaryAxes,
-            // type: "bar",
-            defaultColors: ["#58d675"],
-            tooltip: {
-              show: false,
-            },
-          }}
-        />
+      <div className=" bg-gray-950 p-5 flex flex-col gap-5">
+        <div className="w-[400px] h-[600px] bg-gray-400 text-white rounded-2xl p-5">
+          <Chart
+            options={{
+              data: chartData,
+              primaryAxis,
+              secondaryAxes,
+              // type: "bar",
+              defaultColors: ["#58d675"],
+              tooltip: {
+                show: false,
+              },
+            }}
+          />
+        </div>
+
+        <div className="flex justify-between items-center">
+          <FormDashboard metrics={metrics} />
+        </div>
       </div>
     </div>
   );

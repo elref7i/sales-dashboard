@@ -4,15 +4,18 @@ import supabase from "../supabase-client";
 // fetch data
 
 const response = async () => {
-  const { data, error } = await supabase
-    .from("sales_deals")
-    .select(`name,value`)
-    .order("value", { ascending: false })
-    .limit(1);
+  try {
+    const { data, error } = await supabase
+      .from("sales_deals")
+      .select(`name,value`)
+      .order("value", { ascending: false })
+      .limit(1);
 
-  console.log(data);
-  console.log(error);
-  return data;
+    if (error) throw error;
+    return data;
+  } catch (error) {
+    console.log(error);
+  }
 };
 
 export default function Header() {
